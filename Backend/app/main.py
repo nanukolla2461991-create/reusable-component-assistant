@@ -32,7 +32,7 @@ XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 app = FastAPI(title="AI Ticket Analysis & Resolution", version="0.3.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=settings.cors_origins(),  # add the deployed frontend with CORS_ORIGINS in .env
     allow_methods=["*"],
     allow_headers=["*"],
 )

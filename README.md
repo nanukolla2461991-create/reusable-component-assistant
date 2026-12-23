@@ -189,6 +189,40 @@ If you have admin rights, you can instead run `winget install --id Cloudflare.cl
 
 The link works only while this computer is awake and the servers and the tunnel are running. It changes every time the tunnel restarts, so share the new one each time. Press **Ctrl+C** in a terminal to stop that server.
 
+## Deploying on Render
+
+Deploy the backend as a **Web Service** and the frontend as a **Static Site**. They get different addresses, so each needs the other's address.
+
+**1. Backend (Web Service)**
+
+| Setting | Value |
+|---|---|
+| Root Directory | `Backend` |
+| Runtime | Python 3 |
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
+| Health Check Path | `/api/health` |
+
+Environment variables: the same ones as `Backend/.env` (`AI_PROVIDER`, the AI key, `APP_PASSWORD` and so on), plus:
+- `CORS_ORIGINS`: the Static Site's address, for example `https://tickets-frontend.onrender.com`. Separate several with commas. Without this, the browser blocks every call from the frontend.
+- `COMPONENTS_URL`: set it to an empty value. The Reusable Component Assistant runs on your own computer, so Render can't reach it.
+
+**2. Frontend (Static Site)**
+
+| Setting | Value |
+|---|---|
+| Root Directory | `Frontend` |
+| Build Command | `npm ci && npm run build` |
+| Publish Directory | `dist` |
+
+Environment variable:
+- `VITE_API_URL`: the backend's address, for example `https://tickets-backend.onrender.com`.
+
+**Notes:**
+- `VITE_API_URL` is built into the page, so after changing it, run **Manual Deploy → Clear build cache & deploy** on the Static Site.
+- After changing `CORS_ORIGINS`, the backend redeploys by itself.
+- On Render's free plan, the backend sleeps after 15 minutes without use, and the first request afterwards takes up to a minute.
+
 ## Tests
 
 ```powershell

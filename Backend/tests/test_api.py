@@ -60,6 +60,24 @@ def test_number_settings(monkeypatch):
     assert settings.max_upload_mb() == 100 and settings.max_tickets() == 10_000
 
 
+def test_cors_origins_setting(monkeypatch):
+    from app import settings
+    monkeypatch.delenv("CORS_ORIGINS", raising=False)
+    assert settings.cors_origins() == settings.LOCAL_ORIGINS
+    monkeypatch.setenv("CORS_ORIGINS", ' https://tickets.onrender.com/ , "https://a.example.com/app",, http://localhost:5173 ')
+    assert settings.cors_origins() == settings.LOCAL_ORIGINS + ["https://tickets.onrender.com", "https://a.example.com"]
+
+
+def test_cors_allows_only_listed_origins(client):
+    def preflight(origin):
+        return client.options("/api/excel/read", headers={
+            "Origin": origin, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "authorization",
+        })
+    ok = preflight("http://localhost:5173")
+    assert ok.status_code == 200 and ok.headers["access-control-allow-origin"] == "http://localhost:5173"
+    assert "access-control-allow-origin" not in preflight("https://evil.example.com").headers
+
+
 def test_read_csv_upload(client):
     r = client.post("/api/excel/read", files={"file": ("tickets.csv", b"SUBJECT,DESC\nA,B\n", "text/csv")})
     assert r.status_code == 200 and r.json()["tickets"][0]["subject"] == "A"

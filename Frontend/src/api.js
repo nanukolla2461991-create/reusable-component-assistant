@@ -1,3 +1,9 @@
+// ---- Backend address ------------------------------------------------------------------------
+// Empty (the default) means the same address as the page: the Vite dev/preview server passes
+// /api on to the backend. When the backend is deployed separately (for example on Render), set
+// VITE_API_URL to its address, such as https://tickets-backend.onrender.com, before building.
+const API_BASE = (import.meta.env.VITE_API_URL || "").trim().replace(/\/+$/, "");
+
 // ---- Sign-in token (only used when the backend has APP_PASSWORD set) -----------------------
 // Kept in sessionStorage: it lasts until the browser tab is closed.
 const TOKEN_KEY = "ticket-app-token";
@@ -27,9 +33,13 @@ async function send(url, options = {}) {
   const headers = { ...(options.headers || {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) };
   let response;
   try {
-    response = await fetch(url, { ...options, headers });
+    response = await fetch(API_BASE + url, { ...options, headers });
   } catch {
-    throw new Error("Cannot reach the backend. Is it running on port 8000?");
+    throw new Error(
+      API_BASE
+        ? `Cannot reach the backend at ${API_BASE}. It may be starting up, or CORS_ORIGINS on the backend may not include this page's address.`
+        : "Cannot reach the backend. Is it running on port 8000?",
+    );
   }
   if (response.status === 401 && url !== "/api/login") {
     setToken(null);
