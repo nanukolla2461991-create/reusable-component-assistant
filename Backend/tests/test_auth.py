@@ -23,6 +23,14 @@ def bearer(token):
     return {"Authorization": f"Bearer {token}"}
 
 
+def test_sign_in_required_reply_carries_cors_header(client, protected):
+    # A deployed frontend on another address must be able to read the 401, or the browser
+    # reports a CORS error and the sign-in form never appears.
+    origin = "http://localhost:5173"
+    r = client.get("/api/ai/status", headers={"Origin": origin})
+    assert r.status_code == 401 and r.headers.get("access-control-allow-origin") == origin
+
+
 def test_open_when_no_password_is_set(client):
     assert client.get("/api/health").json()["sign_in_required"] is False
     assert client.get("/api/ai/status").status_code == 200

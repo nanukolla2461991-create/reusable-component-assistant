@@ -30,12 +30,6 @@ from .models import (  # noqa: E402
 XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 app = FastAPI(title="AI Ticket Analysis & Resolution", version="0.3.0")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.cors_origins(),  # add the deployed frontend with CORS_ORIGINS in .env
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 MAX_UPLOAD_MB = settings.max_upload_mb()
 MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
@@ -52,6 +46,17 @@ async def require_sign_in(request: Request, call_next):
         if not auth.token_valid(token):
             return JSONResponse({"detail": "Please sign in."}, status_code=401)
     return await call_next(request)
+
+
+# Added after require_sign_in so that it runs first (the last middleware added is the outermost):
+# every reply, including "Please sign in", then carries the CORS header. Otherwise a frontend on
+# another address (such as a Render Static Site) sees a CORS error instead of the sign-in form.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins(),  # add the deployed frontend with CORS_ORIGINS in .env
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.get("/api/health")
