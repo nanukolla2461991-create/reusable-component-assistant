@@ -1,0 +1,6 @@
+Backend/.venv/
+__pycache__/
+.pytest_cache/
+Frontend/node_modules/
+Frontend/dist/
+.env
